@@ -1,0 +1,55 @@
+:root {
+  --color-primary: #064E3B;
+  --color-primary-light: #047857;
+  --color-primary-dark: #022C22;
+  --color-primary-soft: rgba(6, 78, 59, 0.08);
+  --color-accent: #D4AF37;
+  --color-accent-soft: rgba(212, 175, 55, 0.14);
+  --color-bg: #FAFAF7;
+  --color-surface: #FFFFFF;
+  --color-surface-alt: #F3F4F0;
+  --color-border: #E5E7EB;
+  --color-text: #1F2937;
+  --color-text-muted: #6B7280;
+  --color-success: #059669;
+  --color-warning: #D97706;
+  --color-danger: #DC2626;
+
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-bangla: 'Hind Siliguri', 'Noto Sans Bengali', sans-serif;
+  --font-arabic: 'Amiri Quran', 'Amiri', 'Noto Naskh Arabic', serif;
+
+  --arabic-size: 1.95rem;
+  --bangla-size: 1.08rem;
+  --english-size: 1rem;
+
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 18px;
+  --radius-full: 9999px;
+
+  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.05);
+  --shadow-md: 0 6px 20px rgba(6, 78, 59, 0.07);
+  --shadow-lg: 0 14px 36px rgba(6, 78, 59, 0.11);
+
+  --transition: 0.2s ease;
+  --container-max: 1280px;
+}
+
+[data-theme="dark"] {
+  --color-primary: #10B981;
+  --color-primary-light: #34D399;
+  --color-primary-dark: #064E3B;
+  --color-primary-soft: rgba(16, 185, 129, 0.12);
+  --color-accent: #EAB308;
+  --color-accent-soft: rgba(234, 179, 8, 0.14);
+  --color-bg: #111827;
+  --color-surface: #1F2937;
+  --color-surface-alt: #161F2E;
+  --color-border: #374151;
+  --color-text: #F9FAFB;
+  --color-text-muted: #9CA3AF;
+  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.35);
+  --shadow-md: 0 6px 20px rgba(0, 0, 0, 0.4);
+  --shadow-lg: 0 14px 36px rgba(0, 0, 0, 0.5);
+}

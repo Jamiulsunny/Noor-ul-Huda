@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://noorulhuda.example.com/sitemap.xml
