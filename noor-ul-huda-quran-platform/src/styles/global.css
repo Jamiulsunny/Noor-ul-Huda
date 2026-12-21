@@ -72,6 +72,16 @@ input:focus, select:focus, textarea:focus {
 .page-wrapper {
   min-height: calc(100vh - 160px);
   padding: 2rem 0 5rem;
+  background-image: linear-gradient(rgba(250, 250, 247, 0.72), rgba(236, 253, 245, 0.78)), url('/page-bg.jpg');
+  background-size: cover;
+  background-position: center;
+  background-attachment: fixed;
+  background-repeat: no-repeat;
+}
+
+/* ডার্ক মোডে লেখাগুলো যেন পরিষ্কার দেখা যায় */
+[data-theme="dark"] .page-wrapper {
+  background-image: linear-gradient(rgba(17, 24, 39, 0.86), rgba(6, 78, 59, 0.75)), url('/page-bg.jpg');
 }
 
 /* Cards & Buttons */
@@ -213,4 +223,117 @@ input:focus, select:focus, textarea:focus {
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
   }
+}
+
+/* === Responsive Navbar === */
+.navbar-wrapper {
+  position: sticky;
+  top: 0;
+  z-index: 1000;
+  background: #ffffff;
+  border-bottom: 1px solid #e5e7eb;
+  width: 100%;
+}
+
+.navbar-container {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 0.75rem 1.25rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.navbar-logo {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  text-decoration: none;
+  font-weight: 800;
+  font-size: 1.15rem;
+  color: #064e3b;
+  white-space: nowrap;
+}
+
+.navbar-logo img {
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  object-fit: cover;
+}
+
+/* Desktop Links (No scrollbar, clean spacing) */
+.desktop-nav {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  flex-wrap: wrap;
+}
+
+.nav-item {
+  text-decoration: none;
+  color: #1f2937;
+  font-size: 0.9rem;
+  font-weight: 500;
+  white-space: nowrap;
+  transition: color 0.2s ease;
+}
+
+.nav-item:hover {
+  color: #064e3b;
+}
+
+/* Mobile Menu Button (Hidden on desktop) */
+.mobile-menu-btn {
+  display: none;
+  background: none;
+  border: none;
+  color: #064e3b;
+  cursor: pointer;
+  padding: 0.25rem;
+}
+
+.mobile-nav {
+  display: none;
+  flex-direction: column;
+  background: #f4f9f6;
+  padding: 0.75rem 1.25rem;
+  border-top: 1px solid #e5e7eb;
+}
+
+.mobile-nav-item {
+  text-decoration: none;
+  color: #064e3b;
+  font-weight: 600;
+  padding: 0.65rem 0;
+  border-bottom: 1px solid #e0ece5;
+}
+
+.mobile-nav-item:last-child {
+  border-bottom: none;
+}
+
+/* === Tablet & Mobile Breakpoint === */
+@media (max-width: 1024px) {
+  .desktop-nav {
+    display: none;
+  }
+  .mobile-menu-btn {
+    display: flex;
+    align-items: center;
+  }
+  .mobile-nav {
+    display: flex;
+  }
+}
+
+/* === Global Responsive Images & Layout Safety === */
+img {
+  max-width: 100%;
+  height: auto;
+}
+
+body {
+  overflow-x: hidden;
 }

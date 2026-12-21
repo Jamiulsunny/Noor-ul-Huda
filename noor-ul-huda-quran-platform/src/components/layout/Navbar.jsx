@@ -77,13 +77,14 @@ export default function Navbar({ onOpenSearch }) {
         </Link>
 
         {/* Desktop Nav */}
+       {/* Desktop Nav */}
         <nav
           aria-label="Primary Navigation"
           style={{
             display: 'flex',
             alignItems: 'center',
-            gap: '0.2rem',
-            overflowX: 'auto'
+            gap: '0.15rem',
+            flexWrap: 'nowrap'
           }}
           className="desktop-nav"
         >
@@ -93,9 +94,9 @@ export default function Navbar({ onOpenSearch }) {
               to={item.to}
               end={item.to === '/'}
               style={({ isActive }) => ({
-                padding: '0.45rem 0.72rem',
+                padding: '0.4rem 0.52rem', // জায়গা বাঁচাতে প্যাডিং একটু কমানো হয়েছে
                 borderRadius: '8px',
-                fontSize: '0.88rem',
+                fontSize: '0.82rem', // ফন্ট সাইজ সামান্য ছোট করা হয়েছে
                 fontWeight: isActive ? 600 : 500,
                 whiteSpace: 'nowrap',
                 color: isActive ? 'var(--color-primary)' : 'var(--color-text)',
@@ -153,8 +154,27 @@ export default function Navbar({ onOpenSearch }) {
             className="btn btn-primary btn-sm hide-mobile"
             aria-label="User Dashboard"
           >
-            <User size={16} />
-            <span>{state.user ? state.user.name.split(' ')[0] : (isBn ? 'ড্যাশবোর্ড' : 'Dashboard')}</span>
+            
+{state.user?.avatar ? (
+  <img
+    src={state.user.avatar}
+    alt="Profile"
+    style={{ width: '22px', height: '22px', borderRadius: '50%', objectFit: 'cover', border: '1px solid #FDE68A' }}
+  />
+) : (
+  <User size={16} />
+)}
+            <span
+  style={{
+    maxWidth: '180px',
+    overflow: 'hidden',
+    textOverflow: 'ellipsis',
+    whiteSpace: 'nowrap'
+  }}
+  title={state.user?.name}
+>
+  {state.user ? state.user.name : (isBn ? 'ড্যাশবোর্ড' : 'Dashboard')}
+</span>
           </button>
 
           <button
@@ -226,11 +246,11 @@ export default function Navbar({ onOpenSearch }) {
         </div>
       )}
 
-      <style>{`
-        @media (max-width: 1120px) {
+   <style>{`
+        @media (max-width: 1240px) {
           .desktop-nav { display: none !important; }
         }
-        @media (min-width: 1121px) {
+        @media (min-width: 1241px) {
           .mobile-menu-btn { display: none !important; }
         }
         @media (max-width: 640px) {

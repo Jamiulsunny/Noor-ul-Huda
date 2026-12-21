@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from 'react';
-import { Compass, MapPin } from 'lucide-react';
+import React, { useState, useEffect, useCallback } from 'react';
+import { Compass, MapPin, Navigation } from 'lucide-react';
 import { BANGLADESH_CITIES } from '../../constants/config';
 import { calculateQiblaBearing } from '../../services/prayer/prayerService';
 import { useApp } from '../../contexts/AppContext';
@@ -7,23 +7,76 @@ import { useApp } from '../../contexts/AppContext';
 export default function QiblaPage() {
   const { state, updateSettings, showToast } = useApp();
   const [deviceHeading, setDeviceHeading] = useState(null);
+  const [compassActive, setCompassActive] = useState(false);
 
   const qiblaBearing = calculateQiblaBearing(state.location.lat, state.location.lng);
 
-  useEffect(() => {
-    const handleOrientation = (e) => {
-      if (typeof e.webkitCompassHeading === 'number') {
-        setDeviceHeading(e.webkitCompassHeading);
-      } else if (e.alpha !== null) {
-        setDeviceHeading(360 - e.alpha);
-      }
-    };
-    window.addEventListener('deviceorientation', handleOrientation);
-    return () => window.removeEventListener('deviceorientation', handleOrientation);
+  // কম্পাস সেন্সর ডেটা হ্যান্ডেল করার ফাংশন
+  const handleOrientation = useCallback((e) => {
+    let heading = null;
+
+    if (typeof e.webkitCompassHeading === 'number') {
+      // iPhone / Safari
+      heading = e.webkitCompassHeading;
+    } else if (e.alpha !== null) {
+      // Android / Chrome (absolute orientation হলে আরও নির্ভুল)
+      heading = 360 - e.alpha;
+    }
+
+    if (heading !== null) {
+      setDeviceHeading(heading);
+    }
   }, []);
 
+  // লাইভ কম্পাস চালু করার ফাংশন (iOS পারমিশনসহ)
+  const startLiveCompass = async () => {
+    if (
+      typeof DeviceOrientationEvent !== 'undefined' &&
+      typeof DeviceOrientationEvent.requestPermission === 'function'
+    ) {
+      try {
+        const permission = await DeviceOrientationEvent.requestPermission();
+        if (permission === 'granted') {
+          window.addEventListener('deviceorientation', handleOrientation, true);
+          setCompassActive(true);
+          showToast('লাইভ কম্পাস চালু হয়েছে');
+        } else {
+          showToast('কম্পাস ব্যবহারের পারমিশন দেওয়া হয়নি।');
+        }
+      } catch (err) {
+        showToast('কম্পাস চালু করতে সমস্যা হয়েছে।');
+      }
+    } else if ('DeviceOrientationEvent' in window) {
+      window.addEventListener('deviceorientationabsolute', handleOrientation, true);
+      window.addEventListener('deviceorientation', handleOrientation, true);
+      setCompassActive(true);
+      showToast('মোবাইল সেন্সর থাকলে কম্পাস লাইভ ঘুরবে।');
+    } else {
+      showToast('আপনার ডিভাইসে কম্পাস সেন্সর সাপোর্ট করে না।');
+    }
+  };
+
+  useEffect(() => {
+    // Android-এ বাটন ছাড়াই অটো চালুর চেষ্টা করবে
+    if (
+      typeof DeviceOrientationEvent !== 'undefined' &&
+      typeof DeviceOrientationEvent.requestPermission !== 'function'
+    ) {
+      window.addEventListener('deviceorientationabsolute', handleOrientation, true);
+      window.addEventListener('deviceorientation', handleOrientation, true);
+    }
+
+    return () => {
+      window.removeEventListener('deviceorientationabsolute', handleOrientation, true);
+      window.removeEventListener('deviceorientation', handleOrientation, true);
+    };
+  }, [handleOrientation]);
+
   const handleUseGPS = () => {
-    if (!navigator.geolocation) return;
+    if (!navigator.geolocation) {
+      showToast('আপনার ব্রাউজারে GPS সাপোর্ট করে না।');
+      return;
+    }
     navigator.geolocation.getCurrentPosition(
       (pos) => {
         updateSettings({
@@ -40,7 +93,9 @@ export default function QiblaPage() {
     );
   };
 
-  const needleRotation = deviceHeading !== null ? (qiblaBearing - deviceHeading + 360) % 360 : qiblaBearing;
+  // কম্পাস ডায়াল এবং কাঁটার ঘূর্ণন
+  const dialRotation = deviceHeading !== null ? -deviceHeading : 0;
+  const needleRotation = qiblaBearing;
 
   return (
     <div className="page-wrapper">
@@ -48,9 +103,17 @@ export default function QiblaPage() {
         <h1 style={{ fontSize: '1.85rem', fontWeight: 800, marginBottom: '0.4rem' }}>
           Qibla Direction Finder (কিবলা কম্পাস)
         </h1>
-       
 
-        <div className="card" style={{ marginBottom: '1.5rem', display: 'flex', gap: '0.5rem', justifyContent: 'center', flexWrap: 'wrap' }}>
+        <div
+          className="card"
+          style={{
+            marginBottom: '1.5rem',
+            display: 'flex',
+            gap: '0.5rem',
+            justifyContent: 'center',
+            flexWrap: 'wrap'
+          }}
+        >
           <select
             value={state.location.name}
             onChange={(e) => {
@@ -59,12 +122,21 @@ export default function QiblaPage() {
             }}
           >
             {BANGLADESH_CITIES.map((c) => (
-              <option key={c.name} value={c.name}>{c.name} ({c.nameBn})</option>
+              <option key={c.name} value={c.name}>
+                {c.name} ({c.nameBn})
+              </option>
             ))}
           </select>
+
           <button onClick={handleUseGPS} className="btn btn-primary btn-sm">
             <MapPin size={15} /> Use My GPS
           </button>
+
+          {!compassActive && deviceHeading === null && (
+            <button onClick={startLiveCompass} className="btn btn-accent btn-sm">
+              <Navigation size={15} /> Enable Live Compass
+            </button>
+          )}
         </div>
 
         {/* Visual Compass */}
@@ -80,7 +152,9 @@ export default function QiblaPage() {
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              background: 'var(--color-surface-alt)'
+              background: 'var(--color-surface-alt)',
+              transform: `rotate(${dialRotation}deg)`,
+              transition: 'transform 0.15s ease-out'
             }}
           >
             <span style={{ position: 'absolute', top: '8px', fontWeight: 700, fontSize: '0.85rem' }}>N (0°)</span>
@@ -92,7 +166,6 @@ export default function QiblaPage() {
             <div
               style={{
                 transform: `rotate(${needleRotation}deg)`,
-                transition: 'transform 0.35s ease',
                 display: 'flex',
                 flexDirection: 'column',
                 alignItems: 'center'
@@ -118,8 +191,8 @@ export default function QiblaPage() {
           </div>
           <p style={{ fontSize: '0.85rem', color: 'var(--color-text-muted)', marginTop: '0.5rem' }}>
             {deviceHeading !== null
-              ? 'Live device compass sensor active.'
-              : 'On desktop devices without a magnetometer, align North (0°) using a reference map and face the gold pointer angle.'}
+              ? 'লাইভ কম্পাস চালু আছে। ফোনটি সমতল রেখে ঘোরান।'
+              : 'লাইভ কম্পাস ব্যবহার করতে মোবাইল ফোন থেকে ওপেন করে "Enable Live Compass" বাটনে ক্লিক করুন। ডেস্কটপ বা ল্যাপটপে সেন্সর না থাকায় এটি শুধু সঠিক কোণ (angle) দেখাবে।'}
           </p>
         </div>
       </div>

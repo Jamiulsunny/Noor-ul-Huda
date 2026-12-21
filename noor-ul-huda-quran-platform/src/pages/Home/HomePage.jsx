@@ -37,15 +37,19 @@ export default function HomePage() {
   return (
     <div>
       {/* HERO SECTION */}
-      <section
-        className="islamic-pattern"
-        style={{
-          background: 'linear-gradient(135deg, #022C22 0%, #064E3B 55%, #047857 100%)',
-          color: '#FFFFFF',
-          padding: '4.25rem 0 4.5rem',
-          borderBottom: '3px solid #D4AF37'
-        }}
-      >
+      {/* HERO SECTION */}
+<section
+  style={{
+    backgroundImage: `linear-gradient(135deg, rgba(2, 44, 34, 0.62) 0%, rgba(6, 78, 59, 0.52) 55%, rgba(4, 120, 87, 0.45) 100%), url('/hero-bg.jpg')`,
+    backgroundSize: 'cover',
+    backgroundPosition: 'center',
+    backgroundRepeat: 'no-repeat',
+    color: '#FFFFFF',
+    padding: '4.5rem 0 5rem',
+    borderBottom: '3px solid #D4AF37',
+    position: 'relative'
+  }}
+>
         <div className="container" style={{ maxWidth: '940px', textAlign: 'center' }}>
          <div
   style={{
