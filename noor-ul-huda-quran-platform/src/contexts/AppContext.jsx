@@ -20,6 +20,7 @@ const defaultState = {
   reciter: 'ar.alafasy',
   bookmarks: [], // { type: 'ayah'|'hadith'|'dua', id, title, subtitle, link, createdAt }
   notes: {}, // { "2:255": "Personal reflection..." }
+  ayahEdits: {}, // { "2:255": { arabic: "...", bangla: "...", english: "..." } }
   lastRead: { surah: 1, ayah: 1, surahName: 'Al-Fatihah' },
   readAyahs: [], // array of "surah:ayah"
   dailyGoalAyahs: 15,
@@ -251,6 +252,26 @@ export function AppProvider({ children }) {
     });
   };
 
+  const saveAyahEdit = (verseKey, editedData) => {
+  setState((prev) => ({
+    ...prev,
+    ayahEdits: {
+      ...(prev.ayahEdits || {}),
+      [verseKey]: editedData
+    }
+  }));
+  showToast(`Ayah ${verseKey} updated locally`);
+};
+
+const resetAyahEdit = (verseKey) => {
+  setState((prev) => {
+    const nextEdits = { ...(prev.ayahEdits || {}) };
+    delete nextEdits[verseKey];
+    return { ...prev, ayahEdits: nextEdits };
+  });
+  showToast(`Ayah ${verseKey} restored to original`);
+};
+
   const markAyahRead = (surah, ayah, surahName) => {
     const key = `${surah}:${ayah}`;
     setState((prev) => {
@@ -316,6 +337,8 @@ export function AppProvider({ children }) {
         setAudioState,
         audioRef,
         playAyah,
+        saveAyahEdit,
+        resetAyahEdit,
         togglePlayPause,
         stopAudio,
         skipAyah,

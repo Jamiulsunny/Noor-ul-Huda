@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import {
   Play, Bookmark, Copy, Share2, BookOpenText, StickyNote,
-  Settings, ChevronLeft, ChevronRight, CheckCircle
+  Settings, ChevronLeft, ChevronRight, CheckCircle, Pencil, RotateCcw
 } from 'lucide-react';
 import { SURAHS_META } from '../../data/surahsMeta';
 import { getSurahDetail, getAyahTafsir } from '../../services/quran/quranService';
@@ -21,6 +21,8 @@ export default function SurahReaderPage() {
     toggleBookmark,
     isBookmarked,
     saveNote,
+    saveAyahEdit,
+    resetAyahEdit,
     markAyahRead,
     playAyah,
     audioState,
@@ -39,6 +41,9 @@ export default function SurahReaderPage() {
 
   // Personal Note Modal State
   const [noteModal, setNoteModal] = useState(null); // { verseKey, text }
+
+  // Edit Ayah Modal State
+  const [editModal, setEditModal] = useState(null); // { verseKey, arabic, bangla, english }
 
   useEffect(() => {
     let active = true;
@@ -77,18 +82,18 @@ export default function SurahReaderPage() {
     }
   };
 
-  const handleCopyAyah = (ayah) => {
-    const text = `${ayah.arabic}\n\n${ayah.bangla}\n\n${ayah.english}\n— Surah ${meta.englishName} (${surahNum}:${ayah.numberInSurah})`;
+  const handleCopyAyah = (arabic, bangla, english, numberInSurah) => {
+    const text = `${arabic}\n\n${bangla}\n\n${english}\n— Surah ${meta.englishName} (${surahNum}:${numberInSurah})`;
     navigator.clipboard?.writeText(text);
     showToast('Ayah copied to clipboard');
   };
 
-  const handleShareAyah = (ayah) => {
-    const shareText = `${ayah.arabic}\n${ayah.english} — Quran ${surahNum}:${ayah.numberInSurah}`;
+  const handleShareAyah = (arabic, bangla, english, numberInSurah) => {
+    const shareText = `${arabic}\n${english} — Quran ${surahNum}:${numberInSurah}`;
     if (navigator.share) {
-      navigator.share({ title: `Surah ${meta.englishName} ${surahNum}:${ayah.numberInSurah}`, text: shareText }).catch(() => {});
+      navigator.share({ title: `Surah ${meta.englishName} ${surahNum}:${numberInSurah}`, text: shareText }).catch(() => {});
     } else {
-      handleCopyAyah(ayah);
+      handleCopyAyah(arabic, bangla, english, numberInSurah);
     }
   };
 
@@ -296,27 +301,31 @@ export default function SurahReaderPage() {
             /* Mushaf Continuous Arabic Flow */
             <div className="card" style={{ padding: '2rem' }}>
               <p className="arabic-text" style={{ fontSize: 'var(--arabic-size)', lineHeight: 2.6, textAlign: 'justify' }}>
-                {surahData.ayahs.map((ayah) => (
-                  <span key={ayah.number} id={`ayah-${ayah.numberInSurah}`}>
-                    {ayah.arabic}{' '}
-                    <span
-                      style={{
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        fontSize: '0.95rem',
-                        color: 'var(--color-primary)',
-                        border: '1px solid var(--color-primary)',
-                        borderRadius: '50%',
-                        width: '30px',
-                        height: '30px',
-                        margin: '0 6px'
-                      }}
-                    >
-                      {ayah.numberInSurah}
-                    </span>{' '}
-                  </span>
-                ))}
+                {surahData.ayahs.map((ayah) => {
+                  const verseKey = `${surahNum}:${ayah.numberInSurah}`;
+                  const displayArabic = state.ayahEdits?.[verseKey]?.arabic ?? ayah.arabic;
+                  return (
+                    <span key={ayah.number} id={`ayah-${ayah.numberInSurah}`}>
+                      {displayArabic}{' '}
+                      <span
+                        style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          fontSize: '0.95rem',
+                          color: 'var(--color-primary)',
+                          border: '1px solid var(--color-primary)',
+                          borderRadius: '50%',
+                          width: '30px',
+                          height: '30px',
+                          margin: '0 6px'
+                        }}
+                      >
+                        {ayah.numberInSurah}
+                      </span>{' '}
+                    </span>
+                  );
+                })}
               </p>
             </div>
           ) : (
@@ -328,6 +337,11 @@ export default function SurahReaderPage() {
                 const isRead = state.readAyahs.includes(verseKey);
                 const isCurrentAudio = audioState.currentAyah?.globalNumber === ayah.number && audioState.isPlaying;
                 const existingNote = state.notes[verseKey];
+
+                const customEdit = state.ayahEdits?.[verseKey];
+                const displayArabic = customEdit?.arabic ?? ayah.arabic;
+                const displayBangla = customEdit?.bangla ?? ayah.bangla;
+                const displayEnglish = customEdit?.english ?? ayah.english;
 
                 return (
                   <article
@@ -393,7 +407,7 @@ export default function SurahReaderPage() {
                               type: 'ayah',
                               id: verseKey,
                               title: `Surah ${meta.englishName} (${verseKey})`,
-                              subtitle: ayah.english.slice(0, 90),
+                              subtitle: displayEnglish.slice(0, 90),
                               link: `/quran/surah/${surahNum}#ayah-${ayah.numberInSurah}`
                             })
                           }
@@ -414,6 +428,22 @@ export default function SurahReaderPage() {
                         </button>
 
                         <button
+                          onClick={() =>
+                            setEditModal({
+                              verseKey,
+                              arabic: displayArabic,
+                              bangla: displayBangla,
+                              english: displayEnglish
+                            })
+                          }
+                          className="btn btn-outline btn-sm"
+                          style={{ color: customEdit ? 'var(--color-primary)' : undefined }}
+                          title="Edit Ayah / Translation"
+                        >
+                          <Pencil size={14} /> Edit
+                        </button>
+
+                        <button
                           onClick={() => {
                             markAyahRead(surahNum, ayah.numberInSurah, meta.englishName);
                             showToast(`Marked ${verseKey} as read`);
@@ -425,11 +455,19 @@ export default function SurahReaderPage() {
                           <CheckCircle size={14} />
                         </button>
 
-                        <button onClick={() => handleCopyAyah(ayah)} className="btn btn-outline btn-sm" title="Copy Ayah">
+                        <button
+                          onClick={() => handleCopyAyah(displayArabic, displayBangla, displayEnglish, ayah.numberInSurah)}
+                          className="btn btn-outline btn-sm"
+                          title="Copy Ayah"
+                        >
                           <Copy size={14} />
                         </button>
 
-                        <button onClick={() => handleShareAyah(ayah)} className="btn btn-outline btn-sm" title="Share Ayah">
+                        <button
+                          onClick={() => handleShareAyah(displayArabic, displayBangla, displayEnglish, ayah.numberInSurah)}
+                          className="btn btn-outline btn-sm"
+                          title="Share Ayah"
+                        >
                           <Share2 size={14} />
                         </button>
                       </div>
@@ -437,21 +475,27 @@ export default function SurahReaderPage() {
 
                     {/* Arabic Text */}
                     <p className="arabic-text" style={{ fontSize: 'var(--arabic-size)', marginBottom: '1rem' }}>
-                      {ayah.arabic}
+                      {displayArabic}
                     </p>
 
                     {/* Bangla Translation */}
-                    {state.showBangla && ayah.bangla && (
+                    {state.showBangla && displayBangla && (
                       <p className="bangla-text" style={{ fontSize: 'var(--bangla-size)', marginBottom: '0.65rem' }}>
-                        {ayah.bangla}
+                        {displayBangla}
                       </p>
                     )}
 
                     {/* English Translation */}
-                    {state.showEnglish && ayah.english && (
+                    {state.showEnglish && displayEnglish && (
                       <p style={{ fontSize: 'var(--english-size)', color: 'var(--color-text-muted)' }}>
-                        {ayah.english}
+                        {displayEnglish}
                       </p>
+                    )}
+
+                    {customEdit && (
+                      <div style={{ marginTop: '0.55rem' }}>
+                        <span className="badge badge-gold">Edited Locally</span>
+                      </div>
                     )}
 
                     {/* Saved Personal Note */}
@@ -589,6 +633,119 @@ export default function SurahReaderPage() {
               >
                 Save Note
               </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* EDIT AYAH MODAL */}
+      {editModal && (
+        <div
+          style={{
+            position: 'fixed',
+            inset: 0,
+            zIndex: 95,
+            backgroundColor: 'rgba(0,0,0,0.65)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: '1rem'
+          }}
+          onClick={() => setEditModal(null)}
+        >
+          <div
+            className="card"
+            style={{ width: '100%', maxWidth: '640px', maxHeight: '88vh', overflowY: 'auto' }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <h3 style={{ marginBottom: '0.35rem' }}>
+              Edit Ayah ({editModal.verseKey})
+            </h3>
+            <p style={{ fontSize: '0.82rem', color: 'var(--color-text-muted)', marginBottom: '1rem' }}>
+              Changes are saved locally in your browser/device. Double-check Arabic text against a verified Mushaf before saving.
+            </p>
+
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
+              <div>
+                <label style={{ display: 'block', fontSize: '0.84rem', fontWeight: 600, marginBottom: '0.3rem' }}>
+                  Arabic Text
+                </label>
+                <textarea
+                  rows={3}
+                  dir="rtl"
+                  className="arabic-text"
+                  value={editModal.arabic}
+                  onChange={(e) => setEditModal({ ...editModal, arabic: e.target.value })}
+                  style={{ width: '100%', fontSize: '1.35rem' }}
+                />
+              </div>
+
+              <div>
+                <label style={{ display: 'block', fontSize: '0.84rem', fontWeight: 600, marginBottom: '0.3rem' }}>
+                  Bangla Translation
+                </label>
+                <textarea
+                  rows={3}
+                  className="bangla-text"
+                  value={editModal.bangla}
+                  onChange={(e) => setEditModal({ ...editModal, bangla: e.target.value })}
+                  style={{ width: '100%' }}
+                />
+              </div>
+
+              <div>
+                <label style={{ display: 'block', fontSize: '0.84rem', fontWeight: 600, marginBottom: '0.3rem' }}>
+                  English Translation
+                </label>
+                <textarea
+                  rows={3}
+                  value={editModal.english}
+                  onChange={(e) => setEditModal({ ...editModal, english: e.target.value })}
+                  style={{ width: '100%' }}
+                />
+              </div>
+            </div>
+
+            <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', gap: '0.5rem', marginTop: '1.15rem' }}>
+              {state.ayahEdits?.[editModal.verseKey] ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    resetAyahEdit(editModal.verseKey);
+                    setEditModal(null);
+                  }}
+                  className="btn btn-outline btn-sm"
+                  style={{ color: 'var(--color-danger)' }}
+                >
+                  <RotateCcw size={14} /> Reset to Original
+                </button>
+              ) : (
+                <div />
+              )}
+
+              <div style={{ display: 'flex', gap: '0.5rem' }}>
+                <button
+                  type="button"
+                  onClick={() => setEditModal(null)}
+                  className="btn btn-outline btn-sm"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    saveAyahEdit(editModal.verseKey, {
+                      arabic: editModal.arabic,
+                      bangla: editModal.bangla,
+                      english: editModal.english
+                    });
+                    setEditModal(null);
+                  }}
+                  className="btn btn-primary btn-sm"
+                >
+                  Save Changes
+                </button>
+              </div>
             </div>
           </div>
         </div>
