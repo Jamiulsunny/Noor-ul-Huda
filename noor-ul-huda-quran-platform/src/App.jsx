@@ -4,6 +4,8 @@ import { AppProvider, useApp } from './contexts/AppContext';
 import Navbar from './components/layout/Navbar';
 import Footer from './components/layout/Footer';
 import AudioPlayerBar from './components/layout/AudioPlayerBar';
+
+import MobileBottomNav from './components/layout/MobileBottomNav';
 import GlobalSearchModal from './components/common/GlobalSearchModal';
 
 import HomePage from './pages/Home/HomePage';
@@ -70,6 +72,7 @@ function AppShell() {
       <Footer />
       <AudioPlayerBar />
 
+       <MobileBottomNav onOpenSearch={() => setSearchOpen(true)} />
       {toast && (
         <div
           role="status"
